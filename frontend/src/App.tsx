@@ -1,4 +1,4 @@
-import { AgentDrawer, EndingModal, EventBanner } from "./components/Overlays";
+import { AgentDrawer, EndingModal, EventBanner, Splash, Toasts } from "./components/Overlays";
 import { TopNav } from "./components/Widgets";
 import { useStore } from "./state/store";
 import { AnalyticsView, Dashboard, LedgerView, MarketView, Residents } from "./views/Views";
@@ -15,15 +15,17 @@ export default function App() {
         </div>
       )}
       <EventBanner />
-      <main>
+      <main key={view} className="view-enter">
         {view === "dashboard" && <Dashboard />}
         {view === "residents" && <Residents />}
         {view === "ledger" && <LedgerView />}
         {view === "market" && <MarketView />}
         {view === "analytics" && <AnalyticsView />}
       </main>
+      <Toasts />
       <AgentDrawer />
       <EndingModal />
+      <Splash />
     </div>
   );
 }

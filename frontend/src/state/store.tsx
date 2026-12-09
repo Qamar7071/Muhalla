@@ -13,6 +13,9 @@ export type Fx =
   | { id: number; type: "buy"; agent: number; item: string; at: number }
   | { id: number; type: "pulse"; agent: number; tone: "bad" | "good"; at: number };
 
+export type Toast = { id: number; ev: WorldEvent };
+const TOAST_KINDS = new Set(["aid", "request", "death", "exit", "illness", "recovery", "payday", "job_return", "missed_rent"]);
+
 type DistOmit<T, K extends PropertyKey> = T extends unknown ? Omit<T, K> : never;
 type FxInput = DistOmit<Fx, "id" | "at">;
 
@@ -30,6 +33,8 @@ type Store = {
   error: string | null;
   banner: WorldEvent | null;
   fx: Fx[];
+  toasts: Toast[];
+  dismissToast: (id: number) => void;
   shake: number;
   view: View;
   setView: (v: View) => void;
@@ -72,6 +77,8 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   const [error, setError] = useState<string | null>(null);
   const [banner, setBanner] = useState<WorldEvent | null>(null);
   const [fx, setFx] = useState<Fx[]>([]);
+  const [toasts, setToasts] = useState<Toast[]>([]);
+  const toastId = useRef(0);
   const [shake, setShake] = useState(0);
   const [view, setView] = useState<View>("dashboard");
   const [selectedAgent, selectAgent] = useState<number | null>(null);
@@ -113,6 +120,11 @@ export function StoreProvider({ children }: { children: ReactNode }) {
         // The stream replays the whole run on connect, then sends new events as they happen.
         setEvents((cur) => (cur.length > 2000 ? [...cur.slice(-1500), ev] : [...cur, ev]));
         if (!live) return;
+        if (TOAST_KINDS.has(ev.kind)) {
+          const t = { id: ++toastId.current, ev };
+          setToasts((cur) => [...cur.slice(-3), t]);
+          window.setTimeout(() => setToasts((cur) => cur.filter((x) => x.id !== t.id)), 5200);
+        }
         if (ev.kind === "aid" && ev.agent_id && ev.data?.target_agent_id) {
           addFx({ type: "aid", from: ev.agent_id, to: ev.data.target_agent_id as number });
         } else if (ev.kind === "action" && ev.agent_id && ev.data?.action === "buy" && ev.data?.ok) {
@@ -155,6 +167,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
 
   const store: Store = useMemo(() => ({
     run, state, town, metrics, history, events, ledger, requests, connected, busy, error, banner, fx, shake,
+    toasts, dismissToast: (id: number) => setToasts((cur) => cur.filter((x) => x.id !== id)),
     view, setView, selectedAgent, selectAgent, selectedBuilding, selectBuilding, overlay, setOverlay,
     dismissBanner: () => setBanner(null),
     clearError: () => setError(null),
@@ -167,7 +180,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     }),
     inject: (kind, severity) => guard(() => api.inject(kind, severity)),
     agentName: (id) => state?.agents.find((a) => a.agent_id === id)?.name ?? (id ? `Agent ${id}` : "Town"),
-  }), [run, state, town, metrics, history, events, ledger, requests, connected, busy, error, banner, fx, shake,
+  }), [run, state, town, metrics, history, events, ledger, requests, connected, busy, error, banner, fx, toasts, shake,
     view, selectedAgent, selectedBuilding, overlay, refresh, guard]);
 
   return <Ctx.Provider value={store}>{children}</Ctx.Provider>;

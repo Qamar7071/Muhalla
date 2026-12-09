@@ -540,13 +540,13 @@ export function TownMap({ rightInset = 0, leftInset = 0, children }: { rightInse
           {scenery.marks}
           {traffic}
           {scenery.props}
-          {sorted.map((b) => {
+          {sorted.map((b, i) => {
             const st = overlayFor(b);
             const top = roof(b);
             return (
               <g key={b.id} className={`bldg${selectedBuilding === b.id ? " sel" : ""}`}
                 onPointerUp={(e) => { if (!drag.current?.moved) { e.stopPropagation(); selectBuilding(selectedBuilding === b.id ? null : b.id); } }}>
-                <BuildingShape b={b} />
+                <g className="rise" style={{ animationDelay: `${120 + i * 45}ms` }}><BuildingShape b={b} /></g>
                 {st && b.kind !== "park" && (
                   <g pointerEvents="none">
                     <ellipse cx={top.X} cy={top.Y + 2} rx={b.w * 16} ry={b.w * 8} fill={STATUS_COLOR[st]} opacity={0.28} />
@@ -557,6 +557,7 @@ export function TownMap({ rightInset = 0, leftInset = 0, children }: { rightInse
             );
           })}
           {sel && <Glow b={sel} />}
+          <Kites W={W} D={D} />
           {/* resident badges */}
           {sorted.filter((b) => b.residents.length > 0).map((b) => {
             const people = b.residents.map((id) => agents.get(id)).filter(Boolean) as AgentSnapshot[];
@@ -605,10 +606,36 @@ export function TownMap({ rightInset = 0, leftInset = 0, children }: { rightInse
           })}
         </g>
       </svg>
+      <div className="daynight" key={`dn${state?.day ?? 0}`} aria-hidden><span className="dn-moon" /></div>
       {children}
       <MapZoom onIn={() => zoom(1.2)} onOut={() => zoom(1 / 1.2)} onFit={() => setView(null)} />
       {sel && <AnchorCard b={sel} at={{ x: roof(sel).X * v.s + v.tx, y: roof(sel).Y * v.s + v.ty }} bounds={size} rightInset={rightInset} leftInset={leftInset} />}
     </div>
+  );
+}
+
+/* Patang: kites flying over the rooftops, strings back to the havelis. */
+function Kites({ W, D }: { W: number; D: number }) {
+  const kites = [
+    { at: iso(2.5, 2.2, 150), tail: iso(2, 2, 60), color: "#c4512a", d: 0 },
+    { at: iso(W - 3, 1.5, 175), tail: iso(W - 4, 2.5, 40), color: "#2368a8", d: 1.3 },
+    { at: iso(6, D - 2, 135), tail: iso(5, D - 3, 30), color: "#d49b1f", d: 2.1 },
+  ];
+  return (
+    <g pointerEvents="none">
+      {kites.map((k, i) => (
+        <g key={i}>
+          <path d={`M${k.tail.X},${k.tail.Y} Q ${(k.tail.X + k.at.X) / 2 + 30},${(k.tail.Y + k.at.Y) / 2 + 20} ${k.at.X},${k.at.Y + 10}`} stroke="rgba(90,60,30,.45)" strokeWidth={0.7} fill="none" className="kite-string" style={{ animationDelay: `${k.d}s` }} />
+          <g transform={`translate(${k.at.X},${k.at.Y})`}>
+            <g className="kite" style={{ animationDelay: `${k.d}s` }}>
+              <path d="M0 -12 L9 0 L0 12 L-9 0 Z" fill={k.color} stroke="#fff3d6" strokeWidth={0.8} />
+              <path d="M0 -12 V12 M-9 0 H9" stroke="rgba(0,0,0,.25)" strokeWidth={0.6} />
+              <path d="M0 12 q 4 6 -2 11 q -5 5 1 10" stroke={k.color} strokeWidth={1.2} fill="none" />
+            </g>
+          </g>
+        </g>
+      ))}
+    </g>
   );
 }
 

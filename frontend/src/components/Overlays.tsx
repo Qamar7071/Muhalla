@@ -152,3 +152,60 @@ export function AgentDrawer() {
     </div>
   );
 }
+
+/* Toast stack for what happens to people: slides in with a spring, a bar counts down. */
+const TOAST_META: Record<string, { icon: string; tone: string; title: string }> = {
+  aid: { icon: "🤝", tone: "good", title: "Help given" },
+  request: { icon: "🙏", tone: "info", title: "Asked for help" },
+  death: { icon: "🕯️", tone: "bad", title: "A neighbour died" },
+  exit: { icon: "🧳", tone: "bad", title: "Left the village" },
+  illness: { icon: "🤒", tone: "warn", title: "Fell ill" },
+  recovery: { icon: "🌿", tone: "good", title: "Recovered" },
+  payday: { icon: "💰", tone: "info", title: "Payday" },
+  job_return: { icon: "⚒️", tone: "good", title: "Back to work" },
+  missed_rent: { icon: "🏚️", tone: "warn", title: "Missed rent" },
+};
+export function Toasts() {
+  const { toasts, dismissToast, selectAgent } = useStore();
+  return (
+    <div className="toasts" aria-live="polite">
+      {toasts.map((t) => {
+        const m = TOAST_META[t.ev.kind] ?? { icon: "•", tone: "info", title: label(t.ev.kind) };
+        return (
+          <div key={t.id} className={`toast toast-${m.tone}`} onClick={() => { if (t.ev.agent_id) selectAgent(t.ev.agent_id); dismissToast(t.id); }}>
+            <span className="toast-icon">{m.icon}</span>
+            <div><b>{m.title}</b><p>{t.ev.text}</p></div>
+            <i className="toast-bar" />
+          </div>
+        );
+      })}
+    </div>
+  );
+}
+
+/* Intro: the village draws itself, then the dashboard rises. Shown once per tab. */
+export function Splash() {
+  const [phase, setPhase] = useState<"in" | "out" | "gone">(() => (sessionStorage.getItem("mohalla-splash") ? "gone" : "in"));
+  useEffect(() => {
+    if (phase !== "in") return;
+    sessionStorage.setItem("mohalla-splash", "1");
+    const a = window.setTimeout(() => setPhase("out"), 1900);
+    const b = window.setTimeout(() => setPhase("gone"), 2600);
+    return () => { window.clearTimeout(a); window.clearTimeout(b); };
+  }, [phase]);
+  if (phase === "gone") return null;
+  return (
+    <div className={`splash ${phase}`} onClick={() => setPhase("gone")}>
+      <svg width="280" height="120" viewBox="0 0 280 120" aria-hidden>
+        <circle className="sp-sun" cx="214" cy="60" r="20" fill="#f6b23e" />
+        <path className="sp-draw" d="M10 100 H270" />
+        <path className="sp-draw d1" d="M30 100 V70 L52 52 L74 70 V100 M45 100 V84 H59 V100" />
+        <path className="sp-draw d2" d="M90 100 V48 H140 V100 M100 64 h8 M122 64 h8 M100 80 h8 M122 80 h8 M110 100 V88 q5 -6 10 0 V100" />
+        <path className="sp-draw d3" d="M156 100 V72 L176 58 L196 72 V100 M170 100 V86 h12 V100" />
+        <path className="sp-draw d4" d="M236 100 V40 M236 40 q-14 4 -20 12 M236 40 q14 4 20 12 M236 40 q-10 -8 -18 -6 M236 40 q10 -8 18 -6" />
+      </svg>
+      <div className="sp-title">Mohalla <span lang="ur">محلہ</span></div>
+      <div className="sp-sub">20 neighbours · one village · every rupee in the ledger</div>
+    </div>
+  );
+}

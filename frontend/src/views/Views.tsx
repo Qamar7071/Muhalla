@@ -8,6 +8,7 @@ import {
 } from "../components/Widgets";
 import { ITEM_LABEL, label, money, moneyShort, statusOf } from "../lib/format";
 import { useStore } from "../state/store";
+import { CountUp, useTilt } from "../lib/motion";
 
 /* ------------------------------------------------------------- dashboard */
 export function Dashboard() {
@@ -39,15 +40,16 @@ function Bar({ v, max = 100 }: { v: number; max?: number }) {
   return <div className="mini-track"><div className={`meter-fill fill-${st}`} style={{ width: `${Math.max(3, (v / max) * 100)}%` }} /></div>;
 }
 
-export function AgentCard({ a }: { a: AgentSnapshot }) {
+export function AgentCard({ a, i = 0 }: { a: AgentSnapshot; i?: number }) {
   const { selectAgent, history } = useStore();
+  const tilt = useTilt<HTMLButtonElement>();
   const cash = history.filter((h) => h.agent_id === a.agent_id).map((h) => h.cash_cents);
   const first = cash[0] ?? a.cash_cents;
   const up = a.cash_cents >= first;
   const rentDays = a.home_type === "apartment" ? 1200 / 7 : 0;
   const moneyDays = a.cash_cents / (133 + rentDays);
   return (
-    <button className={`card agent-card${a.status !== "alive" ? " gone" : ""}`} onClick={() => selectAgent(a.agent_id)}>
+    <button ref={tilt} style={{ ["--i" as string]: i }} className={`card agent-card stagger-item${a.status !== "alive" ? " gone" : ""}`} onClick={() => selectAgent(a.agent_id)}>
       <div className="ac-head">
         <Avatar a={a} size={38} />
         <div>
@@ -59,7 +61,7 @@ export function AgentCard({ a }: { a: AgentSnapshot }) {
       <div className="ac-cash">
         <div>
           <span className="muted small">Cash</span>
-          <b>{money(a.cash_cents)}</b>
+          <b><CountUp value={a.cash_cents} format={(v) => money(v)} /></b>
           <span className={`delta ${up ? "pos" : "neg"}`}>{up ? <ArrowUpRight size={12} /> : <ArrowDownRight size={12} />}{moneyShort(Math.abs(a.cash_cents - first))}</span>
         </div>
         <Sparkline values={cash} color={SERIES[0]} />
@@ -97,7 +99,7 @@ export function Residents() {
           </select>
         </div>
       </div>
-      <div className="agent-grid">{list.map((a) => <AgentCard key={a.agent_id} a={a} />)}</div>
+      <div className="agent-grid">{list.map((a, i) => <AgentCard key={a.agent_id} a={a} i={i} />)}</div>
     </div>
   );
 }
@@ -245,10 +247,29 @@ export function AnalyticsView() {
     return Object.entries(c).sort((a, b) => b[1] - a[1]);
   }, [events]);
   const rejected = events.filter((e) => e.kind === "action" && e.data?.ok === false).length;
+  const { requests } = useStore();
+  const last = metrics[metrics.length - 1];
+  const answered = requests.length ? requests.filter((r) => r.received_cents > 0).length / requests.length : 0;
+  const kpis = [
+    { icon: "☀️", label: "Days lived", value: last?.day ?? 0, format: (v: number) => Math.round(v).toString() },
+    { icon: "🏡", label: "Neighbours in the village", value: last?.alive_count ?? 0, format: (v: number) => Math.round(v).toString() },
+    { icon: "🤝", label: "Aid given in total", value: metrics.reduce((s, m) => s + m.aid_given_cents, 0), format: (v: number) => moneyShort(v) },
+    { icon: "🙏", label: "Help requests answered", value: answered * 100, format: (v: number) => `${Math.round(v)}%` },
+    { icon: "⚖️", label: "Inequality (Gini)", value: last?.gini ?? 0, format: (v: number) => v.toFixed(2) },
+  ];
   return (
     <div className="page">
-      <div className="page-head"><div><h1>Analytics</h1><p className="muted">How the town changes over the run. Hover any chart for exact values.</p></div></div>
-      <div className="grid-2">
+      <div className="page-head"><div><h1>Analytics</h1><p className="muted">How the village changes over the run. Hover any chart for exact values.</p></div></div>
+      <div className="kpis">
+        {kpis.map((k, i) => (
+          <div key={k.label} className="card kpi stagger-item" style={{ ["--i" as string]: i }}>
+            <span className="kpi-icon">{k.icon}</span>
+            <b><CountUp value={k.value} format={k.format} /></b>
+            <span>{k.label}</span>
+          </div>
+        ))}
+      </div>
+      <div className="grid-2 bento">
         <section className="card"><div className="card-title"><span>Average wellbeing of residents</span></div>
           <LineChart x={days} yMax={100} height={220} series={[
             { name: "Wellness", color: SERIES[0], values: byDay.map((r) => Math.round(r.w / r.n)) },

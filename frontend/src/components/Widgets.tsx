@@ -8,6 +8,7 @@ import { USE_FIXTURES } from "../api/client";
 import { initials, label, money, moneyShort, STATUS_LABEL, statusOf, weekday, type Status } from "../lib/format";
 import { useStore, type View } from "../state/store";
 import { BarChart, Donut, SERIES } from "./Charts";
+import { CountUp, HoldButton, RollingNumber, SlideSeg } from "../lib/motion";
 
 export const STATUS_HEX: Record<Status, string> = { good: "#0aac23", warning: "#fbb315", serious: "#f18a59", critical: "#dc3c3d" };
 
@@ -26,7 +27,7 @@ export function Meter({ name, value, max = 100, suffix = "%", hint }: { name: st
     <div className="meter">
       <div className="meter-top">
         <span>{name}{hint && <small> · {hint}</small>}</span>
-        <b>{suffix === "%" ? Math.round((value / max) * 100) : value.toFixed(1)}{suffix}</b>
+        <b><CountUp value={suffix === "%" ? (value / max) * 100 : value} format={(v) => (suffix === "%" ? Math.round(v).toString() : v.toFixed(1))} />{suffix}</b>
       </div>
       <div className="meter-track"><div className={`meter-fill fill-${st}`} style={{ width: `${Math.max(2, (value / max) * 100)}%` }} /></div>
     </div>
@@ -63,9 +64,7 @@ export function TopNav() {
         <span className="brand-sub">a village of 20 agents</span>
       </div>
       <nav>
-        {TABS.map((t) => (
-          <button key={t.id} className={view === t.id ? "on" : ""} onClick={() => setView(t.id)}>{t.label}</button>
-        ))}
+        <SlideSeg className="navseg" options={TABS.map((t) => ({ k: t.id, n: t.label }))} value={view} onChange={setView} />
       </nav>
       <div className="nav-right">
         <span className={`conn ${connected ? "ok" : "bad"}`} title={connected ? "Live stream connected" : "Not connected to the API"}>
@@ -108,19 +107,21 @@ export function DayControls() {
       <div className="day-head">
         <div>
           <div className="eyebrow">Din · simulated day</div>
-          <div className="day-big">{String(day).padStart(2, "0")}<span>/ {run?.max_days ?? 21}</span></div>
+          <div className="day-big"><RollingNumber value={day} /><span>/ {run?.max_days ?? 21}</span></div>
           <div className="muted">{weekday(day)} · week {Math.max(1, Math.ceil(day / 7))} · {toPayday === 0 ? "payday today" : `payday in ${toPayday} day${toPayday > 1 ? "s" : ""}`}</div>
         </div>
-        <div className="week-dots" aria-label="Week progress">
-          {Array.from({ length: 7 }, (_, i) => <i key={i} className={i < weekPos ? (i === 6 ? "pay on" : "on") : i === 6 ? "pay" : ""} />)}
-        </div>
+        <SunArc day={day} running={!!run?.running} speed={speed} />
+      </div>
+      <div className="week-dots" aria-label="Week progress">
+        {Array.from({ length: 7 }, (_, i) => <i key={i} className={i < weekPos ? (i === 6 ? "pay on" : "on") : i === 6 ? "pay" : ""} title={i === 6 ? "Payday" : `Day ${i + 1} of the week`} />)}
       </div>
       <div className="controls">
-        <button className="btn primary" disabled={busy || run?.running || over} onClick={() => void nextDay()}>
+        <button className={`btn primary shine${busy ? " loading" : ""}`} disabled={busy || run?.running || over} onClick={() => void nextDay()}>
           <SkipForward size={15} /> Next day
         </button>
-        <button className={`btn ${run?.running ? "warn" : ""}`} disabled={over && !run?.running} onClick={() => void togglePlay(speed)}>
-          {run?.running ? <><Pause size={15} /> Pause</> : <><Play size={15} /> Play</>}
+        <button className={`btn morph ${run?.running ? "warn" : ""}`} disabled={over && !run?.running} onClick={() => void togglePlay(speed)}>
+          <span className="morph-icon" key={run?.running ? "p" : "s"}>{run?.running ? <Pause size={15} /> : <Play size={15} />}</span>
+          {run?.running ? "Pause" : "Play"}
         </button>
         <select value={speed} onChange={(e) => setSpeed(Number(e.target.value))} title="Seconds between days" className="speed">
           <option value={4}>Slow</option><option value={1.5}>Normal</option><option value={0.5}>Fast</option>
@@ -146,6 +147,24 @@ export function DayControls() {
         </div>
       )}
     </div>
+  );
+}
+
+/* The sun crosses the sky once per simulated day; at night a moon. */
+function SunArc({ day, running, speed }: { day: number; running: boolean; speed: number }) {
+  const dur = running ? Math.max(0.6, speed + 0.3) : 1.6;
+  const path = "M8 52 Q 60 -14 112 52";
+  return (
+    <svg className="sun-arc" width="120" height="60" viewBox="0 0 120 60" aria-hidden>
+      <path d={path} fill="none" stroke="#d8b98a" strokeWidth="1.4" strokeDasharray="3 4" />
+      <line x1="2" y1="52" x2="118" y2="52" stroke="#c9a874" strokeWidth="1.2" />
+      {[16, 30, 44, 76, 90, 104].map((x, i) => <path key={i} d={`M${x} 52 l3 -6 l3 6`} fill="#b88a55" opacity=".55" />)}
+      <g key={day}>
+        <circle r="7" fill="#f6b23e" stroke="#fff3d0" strokeWidth="2">
+          <animateMotion dur={`${dur}s`} fill="freeze" path={path} keyPoints="0;1" keyTimes="0;1" calcMode="spline" keySplines=".4 0 .2 1" />
+        </circle>
+      </g>
+    </svg>
   );
 }
 
@@ -212,14 +231,14 @@ export function OverviewCard() {
     <div className="card">
       <div className="card-title"><span>Village overview</span><StatusPill status={state.money.ok ? "good" : "critical"} text={state.money.ok ? "Ledger balanced" : "Money check failed"} /></div>
       <dl className="kv big">
-        <dt>Residents</dt><dd>{state.alive_count} / {state.agents.length}</dd>
-        <dt>Cash in households</dt><dd>{money(cash, 0)}</dd>
-        <dt>Inequality (Gini)</dt><dd>{m ? m.gini.toFixed(2) : "—"}</dd>
+        <dt>Residents</dt><dd><CountUp value={state.alive_count} /> / {state.agents.length}</dd>
+        <dt>Cash in households</dt><dd><CountUp value={cash} format={(v) => money(v, 0)} /></dd>
+        <dt>Inequality (Gini)</dt><dd>{m ? <CountUp value={m.gini} format={(v) => v.toFixed(2)} /> : "—"}</dd>
         <dt>Ill · out of work</dt><dd>{ill} · {out}</dd>
       </dl>
       <div className="stat-row">
-        <div><b>{moneyShort(m?.aid_given_cents ?? 0)}</b><span>Aid today</span></div>
-        <div><b>{Math.round((m?.top_wealth_share ?? 0) * 100)}%</b><span>Wealth of top 20%</span></div>
+        <div><b><CountUp value={m?.aid_given_cents ?? 0} format={moneyShort} /></b><span>Aid today</span></div>
+        <div><b><CountUp value={(m?.top_wealth_share ?? 0) * 100} />%</b><span>Wealth of top 20%</span></div>
         <div><b>{state.prices.find((p) => p.item === "food_cooked")?.stock ?? "—"}</b><span>Chai dhaba meals left</span></div>
       </div>
     </div>
@@ -297,9 +316,7 @@ export function LiveFeed({ compact = false }: { compact?: boolean }) {
   return (
     <div className={`card feed${compact ? " compact" : ""}`}>
       <div className="card-title"><span><span className="live-dot" /> Live feed</span><span className="muted small">{events.length} events</span></div>
-      <div className="seg">
-        {FEED_FILTERS.map((f) => <button key={f} className={filter === f ? "on" : ""} onClick={() => setFilter(f)}>{label(f)}</button>)}
-      </div>
+      <SlideSeg options={FEED_FILTERS.map((f) => ({ k: f, n: label(f) }))} value={filter} onChange={setFilter} />
       <ul className="feed-list">
         {shown.length === 0 && <li className="muted small">No events yet. Press “Next day”.</li>}
         {shown.map((e, i) => (
@@ -328,14 +345,14 @@ export function InjectCard() {
   ];
   return (
     <div className="card inject">
-      <div className="card-title"><span><Zap size={14} /> Inject event</span>
+      <div className="card-title"><span><Zap size={14} /> Inject event <small className="muted hold-hint">hold to trigger</small></span>
         <span className="sev">{[1, 2, 3].map((s) => <button key={s} className={sev === s ? "on" : ""} onClick={() => setSev(s)} title={`Severity ${s}`}>{s}</button>)}</span>
       </div>
       <div className="inject-row">
         {kinds.filter((k) => !run || run.event_kinds.includes(k.k)).map((k) => (
-          <button key={k.k} className="inject-btn" disabled={busy || !!state?.ending_label} onClick={() => void inject(k.k, sev)}>
+          <HoldButton key={k.k} className="inject-btn" disabled={busy || !!state?.ending_label} onConfirm={() => void inject(k.k, sev)}>
             <span>{k.icon}</span>{k.name}
-          </button>
+          </HoldButton>
         ))}
       </div>
     </div>
@@ -349,9 +366,7 @@ export function OverlayCard() {
   ] as const;
   return (
     <div className="card layers">
-      <div className="seg">
-        {opts.map((o) => <button key={o.k} className={overlay === o.k ? "on" : ""} onClick={() => setOverlay(o.k)}>{o.n}</button>)}
-      </div>
+      <SlideSeg options={opts.map((o) => ({ k: o.k, n: o.n }))} value={overlay} onChange={setOverlay} />
       {overlay !== "none" && (
         <div className="legend status-legend">
           {(["good", "warning", "serious", "critical"] as Status[]).map((s) => <span key={s}><i style={{ background: STATUS_HEX[s] }} />{STATUS_LABEL[s]}</span>)}
