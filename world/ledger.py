@@ -32,7 +32,7 @@ CREATE TABLE IF NOT EXISTS transactions (
 class Ledger:
     def __init__(self, db_path=":memory:"):
         # ":memory:" = a temporary database, perfect for tests.
-        self.db = sqlite3.connect(db_path)
+        self.db = sqlite3.connect(db_path, check_same_thread=False)  # the API reads from worker threads
         self.db.execute("PRAGMA foreign_keys = ON")
         self.db.executescript(SCHEMA)
         self._ensure_special_accounts()
@@ -147,6 +147,21 @@ class Ledger:
             if start + received - paid != balance:
                 problems.append(name)
         return problems
+
+    def transactions(self, day=None, limit=500):
+        """Transaction lines with account names, newest first. Optionally only one day."""
+        sql = (
+            "SELECT t.id, t.day, f.name, d.name, t.amount_cents, t.reason FROM transactions t "
+            "JOIN accounts f ON f.id = t.from_account JOIN accounts d ON d.id = t.to_account"
+        )
+        args = []
+        if day is not None:
+            sql += " WHERE t.day = ?"
+            args.append(day)
+        sql += " ORDER BY t.id DESC LIMIT ?"
+        args.append(limit)
+        cols = ["id", "day", "from_account", "to_account", "amount_cents", "reason"]
+        return [dict(zip(cols, r)) for r in self.db.execute(sql, args).fetchall()]
 
     def money_check(self):
         """The daily alarm. Returns a MoneyCheck for the dashboard.

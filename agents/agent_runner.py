@@ -13,7 +13,8 @@ from contracts.schemas import Observation
 def run_agent(
     role_key: str,
     observation: Observation,
-    tools: list = None
+    tools: list = None,
+    llm=None
 ):
     # Step 1: Skip agents that do not need a decision.
     if not observation.needs_decision:
@@ -26,7 +27,7 @@ def run_agent(
     )
 
     # Step 3: Initialize Groq LLM.
-    llm = get_llm()
+    llm = llm or get_llm()
 
     if llm is None:
         print("LLM unavailable. Agent cannot generate a decision.")

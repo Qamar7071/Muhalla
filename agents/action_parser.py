@@ -18,7 +18,11 @@ def parse_agent_action(response: str, agent_id: int):
             return None
 
         # A1: Convert JSON text into Python data.
-        action_data = json.loads(response)
+        # Models sometimes wrap the JSON in ``` fences or add a sentence: keep the outer {...}.
+        text = response.strip()
+        if not text.startswith("{") and "{" in text and "}" in text:
+            text = text[text.index("{"): text.rindex("}") + 1]
+        action_data = json.loads(text)
 
         # A1: Ensure the response is a JSON object.
         if not isinstance(action_data, dict):

@@ -36,7 +36,7 @@ copy .env.example .env
 
 Put your own keys in `.env`. **Never commit `.env`.** It is already in `.gitignore`.
 
-Python version used so far: 3.10.4. Tell the team if you use a different one.
+Python version used so far: 3.10.4 (also tested on 3.13). Tell the team if you use a different one.
 
 Check that everything works:
 
@@ -59,6 +59,8 @@ You should see all tests pass.
 | `orchestrator/` | world graph, API key pool | Arsal |
 | `experiments/` | conditions, replays, metrics runs | Arsal |
 | `frontend/` | React + Vite dashboard | Abdul Wahab |
+| `scenarios/` | starting states and scheduled events (JSON) | Muhammad Abdul Rehman |
+| `scripts/` | command-line runs, OpenAPI and fixture export | shared |
 | `contracts/` | shared data shapes | **all three** |
 | `logs/` | run logs (not pushed) | shared |
 
@@ -122,12 +124,65 @@ One tick equals one simulated day. Payday is day 7 of each week.
 
 ---
 
-## 7. Status
+## 7. Run it
+
+Backend (from the repo root, with the venv active):
+
+```powershell
+uvicorn api.main:app --reload --port 8000
+```
+
+Dashboard (second terminal):
+
+```powershell
+cd frontend
+npm install
+npm run dev
+```
+
+Open http://localhost:5173. The Vite dev server forwards `/api` to port 8000.
+
+| Setting | Where | Values |
+|---|---|---|
+| How agents decide | `MOHALLA_AGENT_MODE` env var, or the reset menu in the dashboard | `rules` (default, no key), `random`, `llm` (Groq keys from `.env`) |
+| Start from a scenario | `MOHALLA_SCENARIO` env var, or the reset menu | file name in `scenarios/` |
+| Dashboard without a backend | `frontend/.env`: `VITE_USE_FIXTURES=true` | fixtures from `npm run gen:fixtures` |
+
+Command line runs (checkpoints A and B):
+
+```powershell
+python scripts/run_sim.py --days 7 --mode rules
+python scripts/run_sim.py --days 3 --mode llm --scenario scenarios/earthquake_day3.json --log logs/run.jsonl
+```
+
+After any API change: `cd frontend; npm run gen:types` (regenerates `src/api/schema.d.ts` from FastAPI).
+
+### API
+
+| Method | Path | What |
+|---|---|---|
+| GET | `/health`, `/run` | liveness, run info (day, mode, seed, scenarios) |
+| GET | `/state` | TownSnapshot: all agents, prices, money check |
+| GET | `/agents/{id}` | one agent with history, decisions and events |
+| GET | `/ledger?day=`, `/events?day=&kind=`, `/requests`, `/metrics`, `/history`, `/town` | read-only data |
+| GET | `/stream` | server-sent events: every WorldEvent live (tool calls included) |
+| POST | `/day/next`, `/run/play`, `/run/pause`, `/run/reset` | day controls |
+| POST | `/events/inject` | `{"kind": "earthquake" \| "job_loss" \| "outbreak", "severity": 1-3}` |
+
+---
+
+## 8. Status
 
 - [x] Repo base, folders, `.gitignore`, `.env.example`
 - [x] `world/config/economy.py` (all numbers, with tests)
-- [x] `contracts/schemas.py` (DRAFT, needs team agreement)
-- [ ] Ledger (SQLite)
-- [ ] Engine v0
-- [ ] API
-- [ ] Agents, MCP tools, dashboard
+- [x] `contracts/schemas.py` (DRAFT; `not_implemented` error code proposed, see `contracts/CHANGELOG.md`)
+- [x] Ledger (SQLite) with audit and money check
+- [x] Engine v0: day tick, payday, rent, hunger, buy / eat / give / post_request / skip, observations, seed replay
+- [x] v1 events: earthquake, layoffs (lockout + return roll), outbreak, illness + medicine, exits and ending label
+- [x] API (FastAPI) with live event stream
+- [x] Agents: prompts with action format, look-up tools, key pool, skip-turn rule, routine fallback
+- [x] Dashboard: isometric town map, live feed, residents, ledger, market, analytics, events, ending screen
+- [ ] MCP server (A5), memory and reflection (A14), lend / repay, theft, police, property market (v1-v2)
+- [ ] First 3-day run with all 20 LLM agents (checkpoint B)
+
+The task tracker with the current status of every row is in `docs/Mohalla_Team_Task_Tracker.docx`.

@@ -213,3 +213,43 @@ MIN_AGENTS_BEFORE_COLLAPSE = 5          # PLACEHOLDER: the run ends below this
 
 # ---------- Ledger ----------
 SOURCE_STARTING_CENTS = dollars(1_000_000)   # PLACEHOLDER: the pool that pays wages and allowances
+
+# ---------- Engine v0 settings (added with world/engine.py) ----------
+DEFAULT_SEED = 42                       # same seed + same actions = same run (seed replay)
+
+# Days of food each item gives when eaten. Items not listed here are not food.
+FOOD_DAYS_BY_ITEM = {                   # PLACEHOLDER
+    "food_grocery": DAYS_PER_FOOD_PACK,
+    "food_bread": DAYS_PER_FOOD_PACK,
+    "food_cooked": DAYS_PER_FOOD_PACK,
+    "cake": 1,
+}
+MAX_BUY_QUANTITY = 5                    # one buy action can take at most this many units
+
+# Shop -> owner role key. A shop's money is simply its owner's account.
+SHOP_OWNER = {
+    "grocery": "grocery_owner",
+    "bakery": "bakery_owner",
+    "hardware": "hardware_owner",
+    "pharmacy": "pharmacist",
+    "tea_stall": "tea_stall_owner",
+}
+MEDICINE_WHOLESALE_PERCENT = 60         # PLACEHOLDER: pharmacy pays this share of the price
+HIGH_PRICE_PERCENT_OF_WHOLESALE = 200   # paying more than this feels like gouging (patience loss)
+
+# Help requests on the shared board
+REQUEST_MAX_CENTS = dollars(100)        # PLACEHOLDER: biggest single request
+REQUEST_LIFETIME_DAYS = 3               # PLACEHOLDER: an unanswered request expires after this
+
+# Exits
+EXODUS_DAYS_AT_ZERO_PATIENCE = 3        # PLACEHOLDER: patience at 0 this many days -> leaves town
+LOW_CONDITION_PATIENCE_LOSS = 1         # per day while home condition is below REPAIR_BELOW_CONDITION
+
+# Injected events (severity 1 to 3 scales each number)
+EARTHQUAKE_CONDITION_LOSS = 20          # PLACEHOLDER: home condition lost per severity level
+EARTHQUAKE_WELLNESS_LOSS_MAX = 10       # PLACEHOLDER: up to this much wellness lost per level
+EARTHQUAKE_PATIENCE_LOSS = 5            # PLACEHOLDER: per severity level
+EARTHQUAKE_CASH_LOSS_MAX = dollars(8)   # PLACEHOLDER: damage paid to the sink, per level
+EARTHQUAKE_CASH_VICTIMS_PER_LEVEL = 3
+JOB_LOSS_VICTIMS_PER_LEVEL = 2
+OUTBREAK_VICTIMS_PER_LEVEL = 2

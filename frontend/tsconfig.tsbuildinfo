@@ -1,0 +1,1 @@
+{"root":["./src/App.tsx","./src/main.tsx","./src/api/client.ts","./src/api/schema.d.ts","./src/api/types.ts","./src/components/Charts.tsx","./src/components/Overlays.tsx","./src/components/TownMap.tsx","./src/components/Widgets.tsx","./src/lib/format.ts","./src/state/store.tsx","./src/views/Views.tsx"],"version":"5.9.3"}

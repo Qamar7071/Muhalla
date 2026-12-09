@@ -1,0 +1,8 @@
+{
+  "name": "Hard times: layoffs on day 2, outbreak on day 5, earthquake on day 9",
+  "schedule": [
+    {"day": 2, "kind": "job_loss", "severity": 3},
+    {"day": 5, "kind": "outbreak", "severity": 2},
+    {"day": 9, "kind": "earthquake", "severity": 3}
+  ]
+}

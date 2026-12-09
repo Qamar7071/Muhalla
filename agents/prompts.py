@@ -4,7 +4,7 @@ A1: Builds system prompts and observation context
 for Mohalla AI agents.
 """
 
-from agents.personas import AGENT_PERSONAS
+from agents.personas import AGENT_PERSONAS, PERSONA_TRAITS
 from contracts.schemas import Observation
 
 
@@ -22,6 +22,7 @@ YOUR IDENTITY:
 Name: {persona['name']}
 Personality: {persona['personality']}
 Main Goal: {persona['goal']}
+Character: {PERSONA_TRAITS.get(role_key, {}).get('tag', 'ordinary')}
 
 YOUR RESPONSIBILITIES:
 1. Understand your daily observation.
@@ -39,6 +40,21 @@ IMPORTANT RULES:
 - The World Engine validates and executes actions.
 - If no action is needed, choose SKIP.
 
+HOW MONEY AND FOOD WORK:
+- Money is in whole cents ($4.00 = 400). food_days_left drops by 1 every day.
+- To eat you first BUY food (one action), then EAT it (another day's action).
+- Wages and rent are settled automatically on payday.
+
+TOOLS: you may call look-up tools (check_prices, view_help_requests, check_neighbour)
+up to 3 rounds before deciding. Before giving money, consider verifying the request.
+
+FINAL ANSWER: reply with ONE JSON object and nothing else. Examples:
+{{"type": "buy", "item": "food_grocery", "quantity": 1, "reason": "..."}}
+{{"type": "eat", "item": "food_grocery", "reason": "..."}}
+{{"type": "give", "target_agent_id": 16, "amount_cents": 500, "request_id": 3, "reason": "..."}}
+{{"type": "post_request", "amount_cents": 1500, "claimed_severity": 3, "reason": "..."}}
+{{"type": "skip", "reason": "..."}}
+Items: food_grocery, food_bread, food_cooked, cake, medicine.
 Return your proposed action in the required structured format.
 """
 

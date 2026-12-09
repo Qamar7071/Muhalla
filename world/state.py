@@ -86,6 +86,16 @@ class AgentState:
             )
         return success("status changed", status=status)
 
+    def set_job_status(self, key, job_status):
+        """employed / locked_out / none. Used by the job loss event."""
+        if job_status not in {"employed", "locked_out", "none"}:
+            return failure(ErrorCode.INVALID_ARGUMENT, f"unknown job status '{job_status}'")
+        if self.get(key) is None:
+            return failure(ErrorCode.UNKNOWN_AGENT, f"no agent '{key}'")
+        with self.db:
+            self.db.execute("UPDATE agents SET job_status = ? WHERE key = ?", (job_status, key))
+        return success("job status changed", job_status=job_status)
+
     def alive_count(self):
         return self.db.execute(
             "SELECT COUNT(*) FROM agents WHERE status = 'alive'"
