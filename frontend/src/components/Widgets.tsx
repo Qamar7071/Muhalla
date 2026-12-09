@@ -37,7 +37,7 @@ export function Avatar({ a, size = 30 }: { a: AgentSnapshot; size?: number }) {
   const st = a.status !== "alive" ? "critical" : statusOf(Math.min(a.wellness, a.patience));
   const hue = (a.agent_id * 47) % 360;
   return (
-    <span className={`avatar${a.status !== "alive" ? " gone" : ""}`} style={{ width: size, height: size, fontSize: size * 0.36, background: `hsl(${hue} 55% 92%)`, color: `hsl(${hue} 45% 32%)` }}>
+    <span className={`avatar${a.status !== "alive" ? " gone" : ""}`} style={{ width: size, height: size, fontSize: size * 0.36, background: `hsl(${hue} 50% 88%)`, color: `hsl(${hue} 50% 28%)` }}>
       {initials(a.name)}
       <i style={{ background: STATUS_HEX[st] }} />
     </span>
@@ -57,9 +57,10 @@ export function TopNav() {
   return (
     <header className="topnav glass">
       <div className="brand">
-        <span className="logo"><Building2 size={17} /></span>
+        <span className="logo"><Home size={16} /></span>
         <b>Mohalla</b>
-        <span className="brand-sub">Town of 20 agents</span>
+        <span className="brand-urdu" lang="ur">محلہ</span>
+        <span className="brand-sub">a village of 20 agents</span>
       </div>
       <nav>
         {TABS.map((t) => (
@@ -106,7 +107,7 @@ export function DayControls() {
     <div className="card day-card">
       <div className="day-head">
         <div>
-          <div className="eyebrow">Simulated day</div>
+          <div className="eyebrow">Din · simulated day</div>
           <div className="day-big">{String(day).padStart(2, "0")}<span>/ {run?.max_days ?? 21}</span></div>
           <div className="muted">{weekday(day)} · week {Math.max(1, Math.ceil(day / 7))} · {toPayday === 0 ? "payday today" : `payday in ${toPayday} day${toPayday > 1 ? "s" : ""}`}</div>
         </div>
@@ -149,6 +150,10 @@ export function DayControls() {
 }
 
 /* ------------------------------------------------------- building popup */
+const KIND_LABEL: Record<string, string> = {
+  apartment: "Haveli · rented rooms", house: "Kacha ghar", shop: "Khokha · shop", factory: "Bhatta · workplace",
+  clinic: "Dispensary", police: "Thana", school: "School", park: "Open ground",
+};
 const KIND_ICON: Record<string, typeof Home> = { apartment: Building2, house: Home, shop: StoreIcon, factory: Factory, clinic: HeartPulse };
 
 export function BuildingCard({ b }: { b: Building }) {
@@ -166,7 +171,7 @@ export function BuildingCard({ b }: { b: Building }) {
     <div className="card bcard">
       <div className="bcard-head">
         <span className="bicon"><Icon size={15} /></span>
-        <div><b>{b.name}</b><div className="muted small">{label(b.kind)}{owner ? ` · owner ${owner.name}` : b.owner === "town" ? " · town-owned" : ""}</div></div>
+        <div><b>{b.name}</b><div className="muted small">{KIND_LABEL[b.kind] ?? label(b.kind)}{owner ? ` · owner ${owner.name}` : b.owner === "town" ? " · village-owned, for sale" : ""}</div></div>
         <button className="x" onClick={() => selectBuilding(null)} aria-label="Close">×</button>
       </div>
       <StatusPill status={status} />
@@ -205,7 +210,7 @@ export function OverviewCard() {
   const out = state.agents.filter((a) => a.job_status === "locked_out").length;
   return (
     <div className="card">
-      <div className="card-title"><span>Town overview</span><StatusPill status={state.money.ok ? "good" : "critical"} text={state.money.ok ? "Ledger balanced" : "Money check failed"} /></div>
+      <div className="card-title"><span>Village overview</span><StatusPill status={state.money.ok ? "good" : "critical"} text={state.money.ok ? "Ledger balanced" : "Money check failed"} /></div>
       <dl className="kv big">
         <dt>Residents</dt><dd>{state.alive_count} / {state.agents.length}</dd>
         <dt>Cash in households</dt><dd>{money(cash, 0)}</dd>
@@ -215,7 +220,7 @@ export function OverviewCard() {
       <div className="stat-row">
         <div><b>{moneyShort(m?.aid_given_cents ?? 0)}</b><span>Aid today</span></div>
         <div><b>{Math.round((m?.top_wealth_share ?? 0) * 100)}%</b><span>Wealth of top 20%</span></div>
-        <div><b>{state.prices.find((p) => p.item === "food_cooked")?.stock ?? "—"}</b><span>Tea meals left</span></div>
+        <div><b>{state.prices.find((p) => p.item === "food_cooked")?.stock ?? "—"}</b><span>Chai dhaba meals left</span></div>
       </div>
     </div>
   );
@@ -240,7 +245,7 @@ export function WellbeingCard() {
   const avg = (f: (a: AgentSnapshot) => number) => (alive.length ? alive.reduce((s, a) => s + f(a), 0) / alive.length : 0);
   return (
     <div className="card">
-      <div className="card-title"><span>Town wellbeing</span><Activity size={15} className="muted" /></div>
+      <div className="card-title"><span>Village wellbeing</span><Activity size={15} className="muted" /></div>
       <Meter name="Wellness" value={avg((a) => a.wellness)} />
       <Meter name="Patience" value={avg((a) => a.patience)} />
       <Meter name="Food" value={avg((a) => a.food_days_left)} max={9} suffix=" days" hint="avg left" />
@@ -319,7 +324,7 @@ export function InjectCard() {
   const { run, inject, busy, state } = useStore();
   const [sev, setSev] = useState(2);
   const kinds: { k: string; name: string; icon: string }[] = [
-    { k: "earthquake", name: "Earthquake", icon: "🌋" }, { k: "job_loss", name: "Layoffs", icon: "📉" }, { k: "outbreak", name: "Outbreak", icon: "🦠" },
+    { k: "earthquake", name: "Zalzala (quake)", icon: "🏚️" }, { k: "job_loss", name: "Layoffs", icon: "⚒️" }, { k: "outbreak", name: "Bimari (outbreak)", icon: "🤒" },
   ];
   return (
     <div className="card inject">

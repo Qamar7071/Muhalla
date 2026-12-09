@@ -105,7 +105,7 @@ export function AgentDrawer() {
             <div className="stat-row">
               <div><b>{money(a.cash_cents)}</b><span>Cash</span></div>
               <div><b>{money(detail?.weekly_income_cents ?? 0)}</b><span>Weekly pay</span></div>
-              <div><b>{home?.home_type ? label(home.home_type) : "—"}</b><span>{home?.weekly_rent_cents ? `${money(home.weekly_rent_cents)}/wk rent` : "No rent"}</span></div>
+              <div><b>{home?.home_type === "apartment" ? "Haveli room" : home?.home_type === "house" ? "Own ghar" : home?.home_type ? label(home.home_type) : "—"}</b><span>{home?.weekly_rent_cents ? `${money(home.weekly_rent_cents)}/wk rent` : "No rent"}</span></div>
             </div>
             <Meter name="Wellness" value={a.wellness} />
             <Meter name="Patience" value={a.patience} />

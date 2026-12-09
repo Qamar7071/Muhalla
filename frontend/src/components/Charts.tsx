@@ -2,9 +2,10 @@ import { useId, useMemo, useRef, useState, type ReactNode } from "react";
 
 /* Chart colours: validated categorical order (blue, orange, aqua) + recessive chrome.
    Text always uses the text inks; colour only marks identity. */
-export const SERIES = ["#257de0", "#f47230", "#00b894", "#f2a600", "#ee7fac", "#008a17", "#6a4ce2", "#ec4647"];
-const GRID = "#e7e9ee";
-const INK2 = "#6b7280";
+// Village dyes: indigo (neel), terracotta, peacock. Validated as a set (CVD + contrast) on the parchment surface.
+export const SERIES = ["#2368a8", "#d0602a", "#1f9a87"];
+const GRID = "#eadbc0";
+const INK2 = "#7a6449";
 
 export type Series = { name: string; color: string; values: (number | null)[] };
 
@@ -88,7 +89,7 @@ export function LineChart({ x, series, height = 180, yMax, format = (v) => Strin
         })}
         {hover != null && (
           <g>
-            <line x1={px(hover)} x2={px(hover)} y1={pad.t} y2={height - pad.b} stroke="#9aa3af" strokeDasharray="3 3" />
+            <line x1={px(hover)} x2={px(hover)} y1={pad.t} y2={height - pad.b} stroke="#a58b66" strokeDasharray="3 3" />
             {series.map((s) => s.values[hover] != null && (
               <circle key={s.name} cx={px(hover)} cy={py(s.values[hover]!)} r={4.5} fill={s.color} stroke="#fff" strokeWidth={2} />
             ))}
@@ -177,7 +178,7 @@ export function Donut({ parts, size = 132, center, format = (v) => String(v) }: 
   return (
     <div className="donut">
       <svg width={size} height={size}>
-        <circle cx={c} cy={c} r={r} fill="none" stroke="#eef1f5" strokeWidth={sw} />
+        <circle cx={c} cy={c} r={r} fill="none" stroke="#f0e2c6" strokeWidth={sw} />
         {arcs.map((d, i) => parts[i].value > 0 && (
           <path key={i} d={d} fill="none" stroke={parts[i].color} strokeWidth={hover === i ? sw + 4 : sw}
             onPointerEnter={() => setHover(i)} onPointerLeave={() => setHover(null)} />

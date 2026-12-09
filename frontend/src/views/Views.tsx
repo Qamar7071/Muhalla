@@ -52,7 +52,7 @@ export function AgentCard({ a }: { a: AgentSnapshot }) {
         <Avatar a={a} size={38} />
         <div>
           <b>{a.name}</b>
-          <div className="muted small">{a.persona_tag} · {label(a.home_type)}{a.job_status === "locked_out" ? " · lost job" : ""}</div>
+          <div className="muted small">{a.persona_tag} · {a.home_type === "apartment" ? "Haveli room" : a.home_type === "house" ? "Own ghar" : label(a.home_type)}{a.job_status === "locked_out" ? " · lost job" : ""}</div>
         </div>
         {a.status !== "alive" ? <StatusPill status="critical" text={label(a.status)} /> : a.is_ill ? <StatusPill status="serious" text="Ill" /> : null}
       </div>

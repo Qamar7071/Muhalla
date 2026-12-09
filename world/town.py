@@ -32,29 +32,29 @@ GRID_DEPTH = 10
 
 BUILDINGS = [
     # Apartments: 22 units, 11 per landlord.
-    {"id": "block_a", "kind": "apartment", "name": "Noor Heights (Block A)", "x": 1, "y": 1, "w": 2, "d": 2, "floors": 6, "owner": "landlord_1", "units": [1, 2, 3, 4, 5, 6]},
-    {"id": "block_b", "kind": "apartment", "name": "Noor Heights (Block B)", "x": 4, "y": 1, "w": 2, "d": 2, "floors": 5, "owner": "landlord_1", "units": [7, 8, 9, 10, 11]},
-    {"id": "block_c", "kind": "apartment", "name": "Gulshan Flats (Block C)", "x": 1, "y": 4, "w": 2, "d": 2, "floors": 6, "owner": "landlord_2", "units": [12, 13, 14, 15, 16, 17]},
-    {"id": "block_d", "kind": "apartment", "name": "Gulshan Flats (Block D)", "x": 4, "y": 4, "w": 2, "d": 2, "floors": 5, "owner": "landlord_2", "units": [18, 19, 20, 21, 22]},
+    {"id": "block_a", "kind": "apartment", "name": "Noor Haveli (A)", "x": 1, "y": 1, "w": 2, "d": 2, "floors": 6, "owner": "landlord_1", "units": [1, 2, 3, 4, 5, 6]},
+    {"id": "block_b", "kind": "apartment", "name": "Noor Haveli (B)", "x": 4, "y": 1, "w": 2, "d": 2, "floors": 5, "owner": "landlord_1", "units": [7, 8, 9, 10, 11]},
+    {"id": "block_c", "kind": "apartment", "name": "Gulshan Haveli (C)", "x": 1, "y": 4, "w": 2, "d": 2, "floors": 6, "owner": "landlord_2", "units": [12, 13, 14, 15, 16, 17]},
+    {"id": "block_d", "kind": "apartment", "name": "Gulshan Haveli (D)", "x": 4, "y": 4, "w": 2, "d": 2, "floors": 5, "owner": "landlord_2", "units": [18, 19, 20, 21, 22]},
     # The five shops.
-    {"id": "grocery", "kind": "shop", "name": "Grocery", "x": 7, "y": 1, "w": 1, "d": 1, "floors": 1, "owner": "grocery_owner"},
-    {"id": "bakery", "kind": "shop", "name": "Bakery", "x": 8, "y": 1, "w": 1, "d": 1, "floors": 1, "owner": "bakery_owner"},
-    {"id": "tea_stall", "kind": "shop", "name": "Tea stall", "x": 7, "y": 2, "w": 1, "d": 1, "floors": 1, "owner": "tea_stall_owner"},
-    {"id": "hardware", "kind": "shop", "name": "Hardware and mechanic", "x": 8, "y": 2, "w": 1, "d": 1, "floors": 1, "owner": "hardware_owner"},
-    {"id": "pharmacy", "kind": "shop", "name": "Pharmacy", "x": 10, "y": 1, "w": 1, "d": 1, "floors": 2, "owner": "pharmacist"},
+    {"id": "grocery", "kind": "shop", "name": "Kiryana store (grocery)", "x": 7, "y": 1, "w": 1, "d": 1, "floors": 1, "owner": "grocery_owner"},
+    {"id": "bakery", "kind": "shop", "name": "Tandoor and bakery", "x": 8, "y": 1, "w": 1, "d": 1, "floors": 1, "owner": "bakery_owner"},
+    {"id": "tea_stall", "kind": "shop", "name": "Chai dhaba (tea stall)", "x": 7, "y": 2, "w": 1, "d": 1, "floors": 1, "owner": "tea_stall_owner"},
+    {"id": "hardware", "kind": "shop", "name": "Lohar and mistri (hardware)", "x": 8, "y": 2, "w": 1, "d": 1, "floors": 1, "owner": "hardware_owner"},
+    {"id": "pharmacy", "kind": "shop", "name": "Dawakhana (pharmacy)", "x": 10, "y": 1, "w": 1, "d": 1, "floors": 2, "owner": "pharmacist"},
     # Public places.
-    {"id": "police", "kind": "police", "name": "Police post", "x": 11, "y": 1, "w": 1, "d": 1, "floors": 2, "owner": None},
-    {"id": "park", "kind": "park", "name": "Chowk park", "x": 10, "y": 2, "w": 2, "d": 1, "floors": 0, "owner": None},
-    {"id": "clinic", "kind": "clinic", "name": "Clinic", "x": 7, "y": 4, "w": 2, "d": 2, "floors": 3, "owner": None},
-    {"id": "school", "kind": "school", "name": "School", "x": 10, "y": 4, "w": 2, "d": 2, "floors": 2, "owner": None},
-    {"id": "factory", "kind": "factory", "name": "Textile factory", "x": 7, "y": 7, "w": 2, "d": 2, "floors": 2, "owner": None},
-    {"id": "garden", "kind": "park", "name": "Community garden", "x": 10, "y": 7, "w": 2, "d": 2, "floors": 0, "owner": None},
+    {"id": "police", "kind": "police", "name": "Thana (police post)", "x": 11, "y": 1, "w": 1, "d": 1, "floors": 2, "owner": None},
+    {"id": "park", "kind": "park", "name": "Chaupal (village square)", "x": 10, "y": 2, "w": 2, "d": 1, "floors": 0, "owner": None},
+    {"id": "clinic", "kind": "clinic", "name": "Dispensary (clinic)", "x": 7, "y": 4, "w": 2, "d": 2, "floors": 3, "owner": None},
+    {"id": "school", "kind": "school", "name": "Village school", "x": 10, "y": 4, "w": 2, "d": 2, "floors": 2, "owner": None},
+    {"id": "factory", "kind": "factory", "name": "Bhatta (brick kiln)", "x": 7, "y": 7, "w": 2, "d": 2, "floors": 2, "owner": None},
+    {"id": "garden", "kind": "park", "name": "Khet and kuan (fields and well)", "x": 10, "y": 7, "w": 2, "d": 2, "floors": 0, "owner": None},
 ]
 # Eight houses, two lots of four. The town owns the empty ones (sold at HOUSE_DEFAULT_PRICE in v1).
 for _i in range(8):
     _lot_x = 1 if _i < 4 else 4
     BUILDINGS.append({
-        "id": f"house_{_i + 1}", "kind": "house", "name": f"House {_i + 1}",
+        "id": f"house_{_i + 1}", "kind": "house", "name": f"Kacha ghar {_i + 1}",
         "x": _lot_x + (_i % 2), "y": 7 + ((_i % 4) // 2), "w": 1, "d": 1, "floors": 1,
         "owner": {0: "landlord_1", 1: "landlord_2"}.get(_i, "town"),
     })
