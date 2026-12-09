@@ -155,6 +155,43 @@ python scripts/run_sim.py --days 7 --mode rules
 python scripts/run_sim.py --days 3 --mode llm --scenario scenarios/earthquake_day3.json --log logs/run.jsonl
 ```
 
+Dry run of the whole LLM pipeline without a key (built-in fake model):
+
+```powershell
+python scripts/run_sim.py --days 3 --mode llm --fake-llm
+```
+
+LLM runs write `logs/<name>_calls.csv` (one row per agent decision: action, tools used, tokens, seconds, key)
+and `logs/<name>_days.csv` (calls, tokens and seconds per day) for checkpoint B.
+
+### Agents (Arsal's part)
+
+| Piece | File |
+|---|---|
+| 20 personas: profile (backstory, values, money, neighbours, under stress, voice), traits (generosity, honesty, risk), selfish / generous variants | `agents/personas.py` |
+| Prompts: identity, rules, tools of the day, ONLY the actions offered today | `agents/prompts.py` |
+| Which actions and tools each agent gets (role, violence gate, police wake-up, engine permission) | `agents/catalog.py` |
+| Look-up tools: prices, help board, neighbour, reputation, verify_request, safe_gift_amount, recall_memory, shop / tenants / incidents | `agents/tools.py` |
+| Help-request flow: verify the claim, check reputation, safe amount, give / lend / refuse | `agents/help_flow.py` |
+| Memory with recall and reflection, reputation (trust) ledger | `agents/memory.py` |
+| Agent subgraph (LangGraph): perceive, llm, tools (3 rounds), validate (+1 repair), commit, reflect | `orchestrator/agent_subgraph.py` |
+| World graph (LangGraph): begin_day, observe, agents in parallel with `Send`, commit, reflect | `orchestrator/world_graph.py` |
+| Key pool: most headroom across 4 keys, per-minute and daily limits, backoff, token budget | `orchestrator/key_pool.py` |
+| MCP server with role- and state-based tool lists (`python -m mcp_server.server`) | `mcp_server/server.py` |
+| Baselines, experiment conditions, runner, action entropy | `experiments/runner.py`, `experiments/metrics.py` |
+| Fake model for the 20-agent tests and dry runs | `agents/fake_llm.py` |
+
+Modes: `rules`, `random`, `llm`, `llm_no_tools`, `llm_no_reputation`. Persona variant: `MOHALLA_PERSONA_VARIANT=selfish|generous`.
+Limits (placeholders until measured): `MOHALLA_CALLS_PER_KEY_PER_MINUTE`, `MOHALLA_TOKENS_PER_KEY_PER_MINUTE`,
+`MOHALLA_CALLS_PER_KEY_PER_DAY`, `MOHALLA_TOKENS_PER_KEY_PER_DAY`, `MOHALLA_DAILY_TOKEN_BUDGET`, `MOHALLA_LLM_TIMEOUT`,
+`MOHALLA_MAX_OUTPUT_TOKENS`, `MOHALLA_TEMPERATURE`.
+
+Experiments:
+
+```powershell
+python -m experiments.runner --conditions rules llm_no_tools llm_no_reputation llm --reps 3 --days 10 --scenario scenarios/earthquake_day3.json
+```
+
 After any API change: `cd frontend; npm run gen:types` (regenerates `src/api/schema.d.ts` from FastAPI).
 
 ### API
@@ -182,7 +219,11 @@ After any API change: `cd frontend; npm run gen:types` (regenerates `src/api/sch
 - [x] API (FastAPI) with live event stream
 - [x] Agents: prompts with action format, look-up tools, key pool, skip-turn rule, routine fallback
 - [x] Dashboard: isometric town map, live feed, residents, ledger, market, analytics, events, ending screen
-- [ ] MCP server (A5), memory and reflection (A14), lend / repay, theft, police, property market (v1-v2)
-- [ ] First 3-day run with all 20 LLM agents (checkpoint B)
+- [x] Agents: full personas, LangGraph agent subgraph and world graph (Send), memory + reflection, reputation,
+      help-request flow, role / state tool lists, MCP server, key pool with limits and token budget, baselines,
+      experiment runner, 20-agent tests (fake model)
+- [ ] Engine side still to come: lend / repay, repair, theft, police, property market (v1-v2). The agent tools
+      for these appear by themselves once the engine offers the actions.
+- [ ] First 3-day run with all 20 agents on the real Groq model (checkpoint B): needs a machine that reaches api.groq.com
 
 The task tracker with the current status of every row is in `docs/Mohalla_Team_Task_Tracker.docx`.

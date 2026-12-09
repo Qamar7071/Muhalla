@@ -4,92 +4,87 @@ Runs the day loop: the world engine plus a way of deciding.
 Modes (MOHALLA_AGENT_MODE):
   rules   rule-based residents (default; no API key needed)
   random  random autopilot (E11, engine tests)
-  llm     the 20 LLM agents through Groq. Agents that need no decision (A8)
-          and agents whose LLM call fails use the default routine instead.
+  llm     the 20 LLM agents through Groq (LangGraph agent subgraph, memory, tools).
+          Agents that need no decision (A8) and agents whose LLM call fails use
+          the default routine instead.
+  llm_no_tools       A22 baseline: the LLM decides without any look-up tools.
+  llm_no_reputation  A22 baseline: tools, but no reputation tool and no memory recall tool.
 """
 import os
-import random
-import time
-from concurrent.futures import ThreadPoolExecutor
 
-from agents.personas import PERSONA_TRAITS
-from contracts.schemas import Action, ActionType
-from world.autopilot import random_decide, routine_action, rules_decide
+from agents.personas import PERSONA_TRAITS, traits_for
+from world.autopilot import random_decide, rules_decide
 
-MODES = ("rules", "random", "llm")
+MODES = ("rules", "random", "llm", "llm_no_tools", "llm_no_reputation")
 GENEROSITY = {k: v["generosity"] for k, v in PERSONA_TRAITS.items()}
 LLM_WORKERS = int(os.getenv("MOHALLA_LLM_WORKERS", "4"))
+PERSONA_VARIANT = os.getenv("MOHALLA_PERSONA_VARIANT", "base")
 
 
-def make_decider(mode, pool=None):
+def make_decider(mode, pool=None, variant=None, llm_factory=None):
+    variant = variant or PERSONA_VARIANT
     if mode == "random":
         return random_decide
     if mode == "rules":
-        return lambda world, obs: rules_decide(world, obs, GENEROSITY)
-    if mode == "llm":
-        return LLMDecider(pool)
+        gen = {k: traits_for(k, variant)["generosity"] for k in PERSONA_TRAITS}
+        return lambda world, obs: rules_decide(world, obs, gen)
+    if mode in ("llm", "llm_no_tools", "llm_no_reputation"):          # A22 baselines
+        return LLMDecider(pool, variant=variant, llm_factory=llm_factory,
+                          use_tools=mode != "llm_no_tools", use_reputation=mode == "llm")
     raise ValueError(f"unknown mode '{mode}', use one of {MODES}")
 
 
 class LLMDecider:
-    def __init__(self, pool=None):
-        from orchestrator.key_pool import KeyPool
-        self.pool = pool or KeyPool()
-        self.calls = []          # A9: one row per agent decision
+    """decide(world, observations) for World.step(): the LangGraph agents decide in parallel.
+
+    It uses the same agent node as the world graph (orchestrator/world_graph.py): each agent
+    that must decide runs the agent subgraph with a key from the pool; everyone else, and every
+    agent whose call fails, keeps the routine action. Memories are updated at the start of the
+    next day from the events the engine logged.
+    """
+
+    def __init__(self, pool=None, variant="base", llm_factory=None, use_tools=True, use_reputation=True):
+        self.pool = pool
+        self.variant = variant
+        self.llm_factory = llm_factory
+        self.use_tools = use_tools
+        self.use_reputation = use_reputation
+        self.rt = None
+
+    @property
+    def calls(self):
+        return self.rt.calls if self.rt else []
+
+    def runtime(self, world):
+        from orchestrator.world_graph import AgentRuntime
+        if self.rt is None or self.rt.world is not world:
+            self.rt = AgentRuntime(world, pool=self.pool, llm_factory=self.llm_factory, variant=self.variant,
+                                   use_tools=self.use_tools, use_reputation=self.use_reputation)
+            self.pool = self.rt.pool
+        return self.rt
 
     def __call__(self, world, observations):
-        rng = random.Random(world.seed * 31 + world.day)
-        fallback = {o.agent_id: routine_action(world, o, rng, GENEROSITY.get(o.role_key, 0.3)) for o in observations}
-        need = [o for o in observations if o.needs_decision]
+        from orchestrator.world_graph import DECISION_GRAPH, merge
+        rt = self.runtime(world)
+        rt.memory.observe_day(world, rt.verified_false)       # what happened since the last call
+        rt.verified_false = set()
+        rt.memory.reflect_all(world.day, rt.reflect_llm)
+        rt.today = observations
+        routine = rt.routine(observations)
+        need = [o for o in observations if rt.must_decide(o)]
         for o in observations:
-            if not o.needs_decision:
+            if not rt.must_decide(o):
                 world._log("tool_call", f"{world.name(o.role_key)} follows the routine (no decision needed).",
                            o.role_key, tool="routine", skipped_llm=True)
-        if not need or len(self.pool) == 0:
+        if not need or len(rt.pool) == 0:
             if need:
                 world._log("system", "No Groq key found: LLM agents fall back to the routine.")
-            return list(fallback.values())
-        with ThreadPoolExecutor(max_workers=LLM_WORKERS) as ex:
-            results = list(ex.map(lambda o: self._decide_one(world, o), need))
-        for o, act in zip(need, results):
-            if act is not None:
-                fallback[o.agent_id] = act
-        return list(fallback.values())
-
-    def _decide_one(self, world, obs):
-        from agents.agent_runner import run_agent
-        from agents.llm import get_llm
-        from agents.tools import build_lookup_tools
-
-        key = self.pool.acquire()
-        if key is None:
-            world._log("tool_call", f"{world.name(obs.role_key)}: no key free, routine used.", obs.role_key,
-                       tool="routine", fallback=True)
-            return None
-
-        def on_call(name, args, result):
-            world._log("tool_call", f"{world.name(obs.role_key)} looked up {name}{' ' + str(args) if args else ''}.",
-                       obs.role_key, tool=name, args=args, result=result[:400], key=self.pool.label(key))
-
-        tools = build_lookup_tools(world, obs.agent_id, on_call)
-        obs = obs.model_copy(update={"available_tools": obs.available_tools + [t.name for t in tools]})
-        started = time.time()
-        try:
-            action = run_agent(obs.role_key, obs, tools=tools, llm=get_llm(key))
-            ok = action is not None
-        except Exception as err:      # rate limit, timeout, bad output
-            self.pool.report_error(key)
-            action, ok = None, False
-            world._log("tool_call", f"{world.name(obs.role_key)}: LLM error ({type(err).__name__}), routine used.",
-                       obs.role_key, tool="llm_error", error=str(err)[:300], key=self.pool.label(key))
-        seconds = round(time.time() - started, 2)
-        self.calls.append({"day": world.day, "agent_id": obs.agent_id, "ok": ok, "seconds": seconds,
-                           "key": self.pool.label(key)})
-        if action is not None:
-            world._log("tool_call", f"{world.name(obs.role_key)} decided: {action.type.value}"
-                       f"{' - ' + action.reason if action.reason else ''}", obs.role_key,
-                       tool="decide", action=action.type.value, seconds=seconds, key=self.pool.label(key))
-        return action
+            return list(routine.values())
+        out = DECISION_GRAPH.invoke({}, config={"configurable": {"rt": rt}, "max_concurrency": LLM_WORKERS,
+                                                "recursion_limit": 50})
+        rt.calls.extend(out.get("decisions", []))
+        rt.pool.reset_day()
+        return merge(routine, out.get("proposals", []))
 
 
 def run(days=7, mode="rules", seed=42, scenario=None, world=None):

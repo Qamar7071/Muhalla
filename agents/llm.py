@@ -11,6 +11,9 @@ from langchain_groq import ChatGroq
 load_dotenv()
 
 MODEL = os.getenv("MOHALLA_MODEL", "openai/gpt-oss-120b")
+TEMPERATURE = float(os.getenv("MOHALLA_TEMPERATURE", "0"))       # low for repeatable experiments
+TIMEOUT = float(os.getenv("MOHALLA_LLM_TIMEOUT", "45"))           # A6: seconds per call
+MAX_OUTPUT_TOKENS = int(os.getenv("MOHALLA_MAX_OUTPUT_TOKENS", "600"))  # token budget per call
 
 
 # A1: Reuse one LLM client per API key across all agents.
@@ -27,7 +30,8 @@ def get_llm(api_key=None):
     return ChatGroq(
         api_key=api_key,
         model=MODEL,
-        temperature=0,
+        temperature=TEMPERATURE,
         max_retries=1,
-        timeout=60
+        timeout=TIMEOUT,
+        max_tokens=MAX_OUTPUT_TOKENS
     )
